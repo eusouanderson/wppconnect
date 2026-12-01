@@ -1423,4 +1423,106 @@ describe('11. Bot de Cancelamento (Opt-out/VOLTAR) e Exclusão de Campanhas', ()
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  it('resolve @lid do WhatsApp e equivalência do 9º dígito para bloquear de verdade quem responde SAIR', async () => {
+    const tmpDir = createTempDir();
+    const system = new CampaignSystem({
+      dbPath: path.join(tmpDir, 'wppconnect.db'),
+      uploadsDir: path.join(tmpDir, 'uploads'),
+      queueOptions: { dispatchIntervalMs: 0 },
+    });
+
+    try {
+      const { client, sentTexts } = createMockWppClient();
+      const lidMap: Record<string, string> = {
+        '217376951898219@lid': '5511942724123@c.us',
+        // Simula WhatsApp retornando número brasileiro sem o 9º dígito
+        '158325379477537@lid': '551154914441@c.us',
+      };
+      const clientWithLid = {
+        ...client,
+        getPnLidEntry: async (phoneOrLid: string) => {
+          const pn = lidMap[phoneOrLid];
+          return pn ? { phoneNumber: { _serialized: pn, id: pn } } : null;
+        },
+      };
+
+      // Pré-insere um LID legado na suppression_list para testar conversão automática ao conectar
+      system.dbManager
+        .getConnection()
+        .prepare(
+          'INSERT INTO suppression_list (phone, reason, created_at) VALUES (?, ?, ?)'
+        )
+        .run(
+          '+158325379477537',
+          'Solicitação de cancelamento via WhatsApp (SAIR)',
+          new Date().toISOString()
+        );
+
+      system.csvImportService.executeImport(
+        [
+          'firstname,lastname,phone',
+          'Fabiana,Bueno,+5511942724123',
+          'Anderson,Silva,+5511954914441',
+          'Cliente,Ativo,+5511999990000',
+        ].join('\n'),
+        'lid-test.csv'
+      );
+
+      // Conecta cliente: deve resolver automaticamente o LID legado +158325379477537 -> +5511954914441
+      system.attachWhatsappClient(clientWithLid);
+      await new Promise((r) => setTimeout(r, 30));
+
+      assert.equal(
+        system.complianceManager.isSuppressed('+5511954914441'),
+        true
+      );
+      assert.equal(
+        system.complianceManager.isSuppressed('+158325379477537'),
+        false
+      );
+
+      // Fabiana responde SAIR chegando como @lid
+      client.emitMessage({
+        from: '217376951898219@lid',
+        body: 'SAIR',
+        fromMe: false,
+      });
+      await new Promise((r) => setTimeout(r, 30));
+
+      // Deve salvar o telefone real (+5511942724123) e bloquear na campanha
+      assert.equal(
+        system.complianceManager.isSuppressed('+5511942724123'),
+        true
+      );
+      assert.equal(
+        system.contactRepository.findByPhone('+5511942724123')
+          ?.marketing_consent_status,
+        'revoked'
+      );
+
+      // Bot respondeu no chat @lid de onde veio a mensagem
+      assert.equal(sentTexts.length, 1);
+      assert.equal(sentTexts[0].to, '217376951898219@lid');
+
+      // Nova campanha deve incluir APENAS o Cliente Ativo (nem Fabiana nem Anderson!)
+      const camp = system.campaignService.createCampaign({
+        name: 'Campanha Pós-OptOut',
+        message: 'Oferta para {first_name}',
+      });
+      assert.equal(camp.stats.total, 1);
+
+      system.messageQueue.enqueueCampaign(camp.id);
+      await system.messageQueue.drainAll();
+
+      const campMsgs = sentTexts.filter((m) =>
+        m.content.startsWith('Oferta para')
+      );
+      assert.equal(campMsgs.length, 1);
+      assert.equal(campMsgs[0].to, '5511999990000@c.us');
+    } finally {
+      system.close();
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
 });

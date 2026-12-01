@@ -132,7 +132,14 @@ export class ContactRepository {
       c.phone IS NOT NULL
       AND c.phone != ''
       ${consentClause}
-      AND NOT EXISTS (SELECT 1 FROM suppression_list s WHERE s.phone = c.phone)
+      AND NOT EXISTS (
+        SELECT 1 FROM suppression_list s
+        WHERE s.phone = c.phone
+           OR (length(c.phone) = 14 AND substr(c.phone, 1, 3) = '+55' AND substr(c.phone, 6, 1) = '9'
+               AND s.phone = substr(c.phone, 1, 5) || substr(c.phone, 7))
+           OR (length(c.phone) = 13 AND substr(c.phone, 1, 3) = '+55'
+               AND s.phone = substr(c.phone, 1, 5) || '9' || substr(c.phone, 6))
+      )
     `;
 
     if (contactIds && contactIds.length > 0) {

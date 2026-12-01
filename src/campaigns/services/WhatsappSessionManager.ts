@@ -276,7 +276,8 @@ export class WhatsappSessionManager {
         headless: true,
         useChrome: false,
         logQR: true,
-        autoClose: 300000,
+        autoClose: 0,
+        deviceSyncTimeout: 0,
         puppeteerOptions,
         browserArgs: ['--no-sandbox', '--disable-setuid-sandbox'],
         catchQR: (base64Qr: string, _asciiQR: string, attempts: number) => {
@@ -300,10 +301,16 @@ export class WhatsappSessionManager {
           } else if (
             statusSession === 'autocloseCalled' ||
             statusSession === 'browserClose' ||
+            statusSession === 'serverClose' ||
             statusSession === 'desconnectedMobile'
           ) {
+            this.client = null;
             this.state = 'disconnected';
             this.qrCodeBase64 = null;
+            this.error =
+              statusSession === 'desconnectedMobile'
+                ? 'Sessão desconectada no celular. Clique em Conectar para gerar um novo QR Code.'
+                : 'Navegador da sessão foi encerrado. Clique em Conectar para retomar.';
             this.system.messageDispatcher.setProvider(null);
           }
         },

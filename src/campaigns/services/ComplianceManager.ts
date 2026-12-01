@@ -127,11 +127,22 @@ export interface IncomingMessageLike {
   body?: string;
   fromMe?: boolean;
   isGroupMsg?: boolean;
+  chatId?: string | { _serialized?: string };
+  sender?: {
+    id?: string | { _serialized?: string; user?: string };
+    phoneNumber?: string;
+  };
+  /** Pre-resolved real phone number (used when `from` is a WhatsApp `@lid`). */
+  resolvedPhone?: string;
 }
 
 export interface WhatsappListenerLike {
   onMessage(callback: (message: IncomingMessageLike) => void): any;
   sendText?: (to: string, content: string) => Promise<any>;
+  getPnLidEntry?: (phoneOrLid: string) => Promise<{
+    lid?: { id?: string; user?: string; _serialized?: string };
+    phoneNumber?: { id?: string; user?: string; _serialized?: string };
+  } | null>;
 }
 
 export interface OptOutHandlingResult {
@@ -265,6 +276,158 @@ export class ComplianceManager {
     return digits ? `+${digits}` : cleaned;
   }
 
+  /**
+   * Returns Brazilian 9th-digit equivalent forms for suppression matching so a
+   * contact saved as +5511987654321 is still matched if WhatsApp reports
+   * 551187654321@c.us (or vice-versa). Does NOT alter stored contact numbers.
+   */
+  public getPhoneEquivalents(rawPhone: string): string[] {
+    const base = this.normalizePhoneForSuppression(rawPhone);
+    const set = new Set<string>([base]);
+
+    const digits = base.replace(/\D/g, '');
+    if (digits.startsWith('55')) {
+      const national = digits.slice(2);
+      if (national.length === 11 && national[2] === '9') {
+        // +55 DD 9XXXXXXXX -> also match +55 DD XXXXXXXX
+        set.add(`+55${national.slice(0, 2)}${national.slice(3)}`);
+      } else if (
+        national.length === 10 &&
+        ['6', '7', '8', '9'].includes(national[2])
+      ) {
+        // +55 DD XXXXXXXX (8-digit mobile) -> also match +55 DD 9XXXXXXXX
+        set.add(`+55${national.slice(0, 2)}9${national.slice(2)}`);
+      }
+    }
+
+    return Array.from(set);
+  }
+
+  /**
+   * Resolves the real E.164 phone number for an incoming WhatsApp message,
+   * translating `@lid` identifiers via WPPConnect's `getPnLidEntry`.
+   */
+  public async resolveIncomingPhone(
+    message: IncomingMessageLike,
+    client?: Pick<WhatsappListenerLike, 'getPnLidEntry'>
+  ): Promise<{ phone: string; lid?: string }> {
+    if (message.resolvedPhone) {
+      return {
+        phone: this.normalizePhoneForSuppression(message.resolvedPhone),
+        lid:
+          message.from && /@lid$/i.test(message.from)
+            ? message.from
+            : undefined,
+      };
+    }
+
+    const from = message.from ?? '';
+    const isLid = /@lid$/i.test(from);
+
+    // 1. If `from` is already a phone JID (@c.us / @s.whatsapp.net), use it
+    if (from && !isLid) {
+      return { phone: this.normalizePhoneForSuppression(from) };
+    }
+
+    // 2. Check inline sender / chatId fields for a @c.us JID before querying page
+    const inlineCandidates: Array<string | undefined> = [
+      typeof message.sender?.id === 'string'
+        ? message.sender.id
+        : message.sender?.id?._serialized,
+      message.sender?.phoneNumber,
+      typeof message.chatId === 'string'
+        ? message.chatId
+        : message.chatId?._serialized,
+    ];
+    for (const cand of inlineCandidates) {
+      if (cand && /@(c\.us|s\.whatsapp\.net)$/i.test(cand)) {
+        return {
+          phone: this.normalizePhoneForSuppression(cand),
+          lid: isLid ? from : undefined,
+        };
+      }
+    }
+
+    // 3. Resolve @lid using WPPConnect's getPnLidEntry
+    if (isLid && client && typeof client.getPnLidEntry === 'function') {
+      try {
+        const entry = await client.getPnLidEntry(from);
+        const pn =
+          entry?.phoneNumber?._serialized ??
+          entry?.phoneNumber?.user ??
+          entry?.phoneNumber?.id;
+        if (pn) {
+          return {
+            phone: this.normalizePhoneForSuppression(String(pn)),
+            lid: from,
+          };
+        }
+      } catch (error: any) {
+        this.auditService.log(
+          'LID_RESOLVE_ERROR',
+          `Não foi possível resolver LID ${from} para telefone real: ${
+            error?.message ?? String(error)
+          }`
+        );
+      }
+    }
+
+    return {
+      phone: this.normalizePhoneForSuppression(from),
+      lid: isLid ? from : undefined,
+    };
+  }
+
+  /**
+   * Resolves any legacy LID entries already stored in `suppression_list`
+   * (e.g. 14-15 digit IDs stored before LID resolution was added) into real
+   * phone numbers as soon as a WPPConnect client connects.
+   */
+  public async resolveExistingLidSuppressions(
+    client?: Pick<WhatsappListenerLike, 'getPnLidEntry'>
+  ): Promise<number> {
+    if (!client || typeof client.getPnLidEntry !== 'function') {
+      return 0;
+    }
+
+    const db = this.dbManager.getConnection();
+    const rows = db
+      .prepare('SELECT * FROM suppression_list')
+      .all() as unknown as SuppressionRecord[];
+
+    let resolvedCount = 0;
+    for (const row of rows) {
+      const digits = row.phone.replace(/\D/g, '');
+      // WhatsApp LIDs are typically 14-15 digits and do not match a Brazilian +55 phone
+      const looksLikeLid = digits.length >= 14 && !digits.startsWith('55');
+      if (!looksLikeLid) continue;
+
+      try {
+        const entry = await client.getPnLidEntry(`${digits}@lid`);
+        const pn =
+          entry?.phoneNumber?._serialized ??
+          entry?.phoneNumber?.user ??
+          entry?.phoneNumber?.id;
+        if (!pn) continue;
+
+        const realPhone = this.normalizePhoneForSuppression(String(pn));
+        if (realPhone && realPhone !== row.phone) {
+          this.addToSuppressionList(realPhone, row.reason);
+          db.prepare('DELETE FROM suppression_list WHERE id = ?').run(row.id);
+          this.auditService.log(
+            'SUPPRESSION_LID_RESOLVED',
+            `LID ${row.phone} convertido para telefone real ${realPhone} na lista de supressão`
+          );
+          resolvedCount++;
+        }
+      } catch {
+        // Ignore entries that are real international numbers rather than LIDs
+      }
+    }
+
+    return resolvedCount;
+  }
+
   public isOptOutMessage(text: string | null | undefined): string | null {
     return this.matchIntent(text, OPT_OUT_COMMANDS, OPT_OUT_PHRASES);
   }
@@ -277,15 +440,29 @@ export class ComplianceManager {
     rawPhone: string,
     reason: string
   ): SuppressionRecord {
-    const phone = this.normalizePhoneForSuppression(rawPhone);
+    const equivalents = this.getPhoneEquivalents(rawPhone);
+    const placeholders = equivalents.map(() => '?').join(', ');
     const db = this.dbManager.getConnection();
     const now = new Date().toISOString();
 
+    const matchedContact = db
+      .prepare(
+        `SELECT phone FROM contacts WHERE phone IN (${placeholders}) LIMIT 1`
+      )
+      .get(...equivalents) as { phone: string } | undefined;
+    const phone = matchedContact?.phone ?? equivalents[0];
+
     const existing = db
-      .prepare('SELECT * FROM suppression_list WHERE phone = ?')
-      .get(phone) as unknown as SuppressionRecord | undefined;
+      .prepare(
+        `SELECT * FROM suppression_list WHERE phone IN (${placeholders}) LIMIT 1`
+      )
+      .get(...equivalents) as unknown as SuppressionRecord | undefined;
 
     if (existing) {
+      for (const eq of equivalents) {
+        this.consentManager.revokeByPhone(eq, reason);
+        this.cancelPendingDeliveriesForPhone(eq, reason);
+      }
       return existing;
     }
 
@@ -295,9 +472,11 @@ export class ComplianceManager {
       )
       .run(phone, reason, now);
 
-    // Also revoke marketing consent and cancel pending/queued campaign deliveries
-    this.consentManager.revokeByPhone(phone, reason);
-    this.cancelPendingDeliveriesForPhone(phone, reason);
+    // Revoke marketing consent and cancel pending/queued campaign deliveries across equivalents
+    for (const eq of equivalents) {
+      this.consentManager.revokeByPhone(eq, reason);
+      this.cancelPendingDeliveriesForPhone(eq, reason);
+    }
 
     this.auditService.log(
       'SUPPRESSION_ADDED',
@@ -313,15 +492,16 @@ export class ComplianceManager {
   }
 
   public removeFromSuppressionList(rawPhone: string): boolean {
-    const phone = this.normalizePhoneForSuppression(rawPhone);
+    const equivalents = this.getPhoneEquivalents(rawPhone);
+    const placeholders = equivalents.map(() => '?').join(', ');
     const db = this.dbManager.getConnection();
     const res = db
-      .prepare('DELETE FROM suppression_list WHERE phone = ?')
-      .run(phone);
+      .prepare(`DELETE FROM suppression_list WHERE phone IN (${placeholders})`)
+      .run(...equivalents);
     if (Number(res.changes) > 0) {
       this.auditService.log(
         'SUPPRESSION_REMOVED',
-        `Telefone ${phone} removido da lista de supressão`
+        `Telefone ${equivalents[0]} removido da lista de supressão`
       );
       return true;
     }
@@ -330,13 +510,14 @@ export class ComplianceManager {
 
   public isSuppressed(rawPhone: string | null | undefined): boolean {
     if (!rawPhone) return false;
-    const phone = this.normalizePhoneForSuppression(rawPhone);
+    const equivalents = this.getPhoneEquivalents(rawPhone);
+    const placeholders = equivalents.map(() => '?').join(', ');
     const db = this.dbManager.getConnection();
     const row = db
       .prepare(
-        'SELECT 1 AS found FROM suppression_list WHERE phone = ? LIMIT 1'
+        `SELECT 1 AS found FROM suppression_list WHERE phone IN (${placeholders}) LIMIT 1`
       )
-      .get(phone) as { found: number } | undefined;
+      .get(...equivalents) as { found: number } | undefined;
     return Boolean(row);
   }
 
@@ -386,7 +567,9 @@ export class ComplianceManager {
     }
 
     const settings = this.getBotSettings();
-    const phone = this.normalizePhoneForSuppression(message.from);
+    const phone = this.normalizePhoneForSuppression(
+      message.resolvedPhone ?? message.from
+    );
 
     const optOutCmd = this.isOptOutMessage(message.body);
     if (optOutCmd) {
@@ -436,6 +619,7 @@ export class ComplianceManager {
   }
 
   public attachToWhatsappClient(client: WhatsappListenerLike): void {
+    void this.resolveExistingLidSuppressions(client);
     client.onMessage((msg: IncomingMessageLike) => {
       void this.handleIncomingAndReply(msg, client);
     });
@@ -443,10 +627,50 @@ export class ComplianceManager {
 
   public async handleIncomingAndReply(
     msg: IncomingMessageLike,
-    client?: Pick<WhatsappListenerLike, 'sendText'>
+    client?: Pick<WhatsappListenerLike, 'sendText' | 'getPnLidEntry'>
   ): Promise<OptOutHandlingResult> {
     try {
-      const result = this.handleIncomingMessage(msg);
+      if (
+        msg.fromMe ||
+        msg.isGroupMsg ||
+        !msg.from ||
+        !msg.body ||
+        /@g\.us$|@broadcast$/i.test(msg.from)
+      ) {
+        return { matched: false };
+      }
+
+      // Only pay the cost of LID resolution when the message actually matches a command
+      const maybeCommand =
+        this.isOptOutMessage(msg.body) || this.isResubscribeMessage(msg.body);
+      if (!maybeCommand) {
+        return { matched: false };
+      }
+
+      let result: OptOutHandlingResult;
+      let resolvedLid: string | undefined;
+
+      if (/@lid$/i.test(msg.from) && !msg.resolvedPhone) {
+        const resolved = await this.resolveIncomingPhone(msg, client);
+        resolvedLid = resolved.lid;
+        result = this.handleIncomingMessage({
+          ...msg,
+          resolvedPhone: resolved.phone,
+        });
+      } else {
+        result = this.handleIncomingMessage(msg);
+      }
+
+      // If resubscribing via LID, also clean up any legacy LID entry in suppression_list
+      if (
+        result.matched &&
+        result.action === 'resubscribe' &&
+        resolvedLid &&
+        resolvedLid !== result.phone
+      ) {
+        this.removeFromSuppressionList(resolvedLid);
+      }
+
       if (
         !result.matched ||
         !result.replyText ||
@@ -540,12 +764,14 @@ export class ComplianceManager {
   }
 
   private renderBotReply(template: string, phone: string): string {
+    const equivalents = this.getPhoneEquivalents(phone);
+    const placeholders = equivalents.map(() => '?').join(', ');
     const db = this.dbManager.getConnection();
     const contact = db
       .prepare(
-        'SELECT first_name, full_name FROM contacts WHERE phone = ? LIMIT 1'
+        `SELECT first_name, full_name FROM contacts WHERE phone IN (${placeholders}) LIMIT 1`
       )
-      .get(phone) as
+      .get(...equivalents) as
       | { first_name: string | null; full_name: string | null }
       | undefined;
 
@@ -561,10 +787,14 @@ export class ComplianceManager {
   }
 
   private restoreContactConsentByPhone(phone: string, source: string): void {
+    const equivalents = this.getPhoneEquivalents(phone);
+    const placeholders = equivalents.map(() => '?').join(', ');
     const db = this.dbManager.getConnection();
     const contact = db
-      .prepare('SELECT id FROM contacts WHERE phone = ? LIMIT 1')
-      .get(phone) as { id: number } | undefined;
+      .prepare(
+        `SELECT id FROM contacts WHERE phone IN (${placeholders}) LIMIT 1`
+      )
+      .get(...equivalents) as { id: number } | undefined;
     if (contact) {
       this.consentManager.recordConsent(
         Number(contact.id),
