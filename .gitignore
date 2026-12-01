@@ -17,3 +17,9 @@ session-*
 src/app.ts
 tokens
 yarn.lock
+wppconnect.db
+wppconnect.db-shm
+wppconnect.db-wal
+clientes/
+uploads/campaigns/*
+!uploads/campaigns/.gitkeep

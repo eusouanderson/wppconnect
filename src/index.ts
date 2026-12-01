@@ -24,5 +24,7 @@ export { InjectionTimeoutError } from './controllers/browser';
 export { create } from './controllers/initializer';
 export { defaultLogger } from './utils/logger';
 export * as tokenStore from './token-store';
+export * as campaigns from './campaigns';
+export { CampaignServer } from './campaigns/server/CampaignServer';
 
 export type { WAJS };

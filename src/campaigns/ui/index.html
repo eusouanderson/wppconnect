@@ -1,0 +1,2307 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WPPConnect — Sistema de Campanhas WhatsApp</title>
+    <style>
+      :root {
+        --bg: #f4f6f8;
+        --surface: #ffffff;
+        --border: #dfe4ea;
+        --text: #1e293b;
+        --muted: #64748b;
+        --primary: #16a34a;
+        --primary-hover: #15803d;
+        --danger: #dc2626;
+        --warning: #d97706;
+        --info: #2563eb;
+        --radius: 10px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+          sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.5;
+      }
+      header {
+        background: #0f172a;
+        color: #fff;
+        padding: 16px 24px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 1.2rem;
+      }
+      .badge-status {
+        font-size: 0.82rem;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: #1e293b;
+        color: #cbd5e1;
+      }
+      nav {
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        gap: 4px;
+        padding: 0 24px;
+        overflow-x: auto;
+      }
+      nav button {
+        border: none;
+        background: transparent;
+        padding: 14px 18px;
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: var(--muted);
+        cursor: pointer;
+        border-bottom: 3px solid transparent;
+        white-space: nowrap;
+      }
+      nav button.active {
+        color: var(--primary);
+        border-bottom-color: var(--primary);
+      }
+      main {
+        max-width: 1220px;
+        margin: 24px auto;
+        padding: 0 16px 48px;
+      }
+      .tab-panel {
+        display: none;
+      }
+      .tab-panel.active {
+        display: block;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 20px;
+        margin-bottom: 20px;
+      }
+      .card h2,
+      .card h3 {
+        margin-top: 0;
+      }
+      .grid-metrics {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 14px;
+      }
+      .metric {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 16px;
+      }
+      .metric .label {
+        font-size: 0.82rem;
+        color: var(--muted);
+      }
+      .metric .value {
+        font-size: 1.75rem;
+        font-weight: 700;
+        margin-top: 4px;
+      }
+      .metric.ok .value {
+        color: var(--primary);
+      }
+      .metric.warn .value {
+        color: var(--warning);
+      }
+      .metric.err .value {
+        color: var(--danger);
+      }
+      .metric.info .value {
+        color: var(--info);
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 9px 16px;
+        border-radius: 7px;
+        border: 1px solid transparent;
+        font-weight: 600;
+        font-size: 0.9rem;
+        cursor: pointer;
+      }
+      .btn-primary {
+        background: var(--primary);
+        color: #fff;
+      }
+      .btn-primary:hover {
+        background: var(--primary-hover);
+      }
+      .btn-secondary {
+        background: #e2e8f0;
+        color: var(--text);
+      }
+      .btn-danger {
+        background: var(--danger);
+        color: #fff;
+      }
+      .btn-warning {
+        background: var(--warning);
+        color: #fff;
+      }
+      .btn:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        align-items: center;
+      }
+      .form-group {
+        margin-bottom: 14px;
+      }
+      label {
+        display: block;
+        font-weight: 600;
+        font-size: 0.88rem;
+        margin-bottom: 4px;
+      }
+      input[type='text'],
+      input[type='datetime-local'],
+      select,
+      textarea {
+        width: 100%;
+        padding: 9px 12px;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        font-size: 0.92rem;
+        font-family: inherit;
+      }
+      textarea {
+        min-height: 110px;
+        resize: vertical;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.86rem;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 9px 10px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+      }
+      th {
+        background: #f8fafc;
+        font-weight: 700;
+        color: #334155;
+      }
+      .table-wrap {
+        overflow-x: auto;
+        max-height: 360px;
+        overflow-y: auto;
+      }
+      .pill {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 600;
+      }
+      .pill-green {
+        background: #dcfce7;
+        color: #166534;
+      }
+      .pill-yellow {
+        background: #fef3c7;
+        color: #92400e;
+      }
+      .pill-red {
+        background: #fee2e2;
+        color: #991b1b;
+      }
+      .pill-gray {
+        background: #e2e8f0;
+        color: #334155;
+      }
+      .pill-blue {
+        background: #dbeafe;
+        color: #1e40af;
+      }
+      .stepper {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 18px;
+      }
+      .step-chip {
+        padding: 6px 12px;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        background: #e2e8f0;
+        color: #475569;
+        font-weight: 600;
+      }
+      .step-chip.active {
+        background: var(--primary);
+        color: #fff;
+      }
+      .step-chip.done {
+        background: #dcfce7;
+        color: #166534;
+      }
+      .preview-box {
+        background: #e7f8ec;
+        border: 1px solid #bbf7d0;
+        border-radius: 10px;
+        padding: 14px;
+        white-space: pre-wrap;
+        font-size: 0.92rem;
+      }
+      .alert {
+        padding: 12px 14px;
+        border-radius: 8px;
+        margin-bottom: 14px;
+        font-size: 0.9rem;
+      }
+      .alert-info {
+        background: #eff6ff;
+        border: 1px solid #bfdbfe;
+        color: #1e3a8a;
+      }
+      .alert-warn {
+        background: #fffbeb;
+        border: 1px solid #fde68a;
+        color: #92400e;
+      }
+      .alert-ok {
+        background: #f0fdf4;
+        border: 1px solid #bbf7d0;
+        color: #166534;
+      }
+      .alert-err {
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        color: #991b1b;
+      }
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>WPPConnect — Sistema de Campanhas WhatsApp</h1>
+      <div
+        id="healthBadge"
+        class="badge-status"
+        style="cursor: pointer"
+        onclick="openTab('whatsapp')"
+      >
+        Verificando conexão...
+      </div>
+    </header>
+
+    <nav>
+      <button class="active" data-tab="dashboard">Dashboard</button>
+      <button data-tab="whatsapp">Conectar WhatsApp</button>
+      <button data-tab="import">Importar Contatos</button>
+      <button data-tab="campaigns">Campanhas</button>
+      <button data-tab="contacts">Contatos &amp; Supressão</button>
+    </nav>
+
+    <main>
+      <!-- DASHBOARD -->
+      <section id="tab-dashboard" class="tab-panel active">
+        <div
+          class="row"
+          style="justify-content: space-between; margin-bottom: 14px"
+        >
+          <h2 style="margin: 0">Visão Geral</h2>
+          <button class="btn btn-secondary" onclick="loadDashboard()">
+            Atualizar
+          </button>
+        </div>
+        <div class="grid-metrics" id="dashboardMetrics"></div>
+      </section>
+
+      <!-- CONECTAR WHATSAPP -->
+      <section id="tab-whatsapp" class="tab-panel">
+        <div class="card">
+          <h2>Conectar WhatsApp (Celular de Origem)</h2>
+          <p style="color: var(--muted); margin-top: 0">
+            Conecte sua conta do WhatsApp escaneando o QR Code abaixo. No seu
+            celular, abra o
+            <strong>WhatsApp → Aparelhos conectados → Conectar aparelho</strong
+            >.
+          </p>
+
+          <div id="waAlert"></div>
+
+          <div class="row" style="margin-bottom: 16px">
+            <div style="min-width: 240px">
+              <label for="waSessionName">Nome da sessão</label>
+              <input
+                type="text"
+                id="waSessionName"
+                value="campanhas"
+                placeholder="campanhas"
+              />
+            </div>
+            <div style="padding-top: 22px" class="row">
+              <button
+                class="btn btn-primary"
+                id="btnWaConnect"
+                onclick="connectWhatsapp()"
+              >
+                Gerar QR Code / Conectar
+              </button>
+              <button
+                class="btn btn-danger"
+                id="btnWaDisconnect"
+                onclick="disconnectWhatsapp()"
+                style="display: none"
+              >
+                Desconectar
+              </button>
+              <button
+                class="btn btn-secondary"
+                id="btnWaLogout"
+                onclick="logoutWhatsapp()"
+                title="Encerra a sessão e apaga os dados locais para conectar outro número"
+              >
+                Trocar número / Sair da conta
+              </button>
+            </div>
+          </div>
+
+          <div id="waStatusBox" class="alert alert-info">
+            Status: <strong>Desconectado</strong>
+          </div>
+
+          <div
+            id="waQrContainer"
+            style="
+              display: none;
+              text-align: center;
+              padding: 20px;
+              background: #f8fafc;
+              border: 1px dashed var(--border);
+              border-radius: 10px;
+            "
+          >
+            <p style="margin-top: 0; font-weight: 600">
+              Escaneie o QR Code com seu celular:
+            </p>
+            <img
+              id="waQrImage"
+              alt="QR Code WhatsApp"
+              style="
+                max-width: 280px;
+                width: 100%;
+                border-radius: 8px;
+                background: #fff;
+                padding: 10px;
+                border: 1px solid var(--border);
+              "
+            />
+            <p
+              id="waQrHint"
+              style="color: var(--muted); font-size: 0.85rem; margin-bottom: 0"
+            ></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- IMPORTAR CONTATOS -->
+      <section id="tab-import" class="tab-panel">
+        <div class="card">
+          <h2>Importar Contatos via CSV</h2>
+          <p style="color: var(--muted); margin-top: 0">
+            A entrada de contatos é realizada exclusivamente via arquivo CSV
+            (vírgula ou ponto e vírgula, UTF-8). O consentimento de marketing só
+            é registrado quando
+            <code>marketingNotificationsAcceptedAt</code> contém data válida.
+          </p>
+
+          <div class="stepper" id="importStepper">
+            <span class="step-chip active" data-step="1"
+              >1. Selecionar CSV</span
+            >
+            <span class="step-chip" data-step="2">2. Estrutura</span>
+            <span class="step-chip" data-step="3">3. Mapeamento</span>
+            <span class="step-chip" data-step="4">4. Contatos Formatados</span>
+            <span class="step-chip" data-step="5">5. Duplicados e Erros</span>
+            <span class="step-chip" data-step="6">6. Consentimentos</span>
+            <span class="step-chip" data-step="7">7. Confirmar</span>
+            <span class="step-chip" data-step="8">8. Relatório Final</span>
+          </div>
+
+          <div id="importAlert"></div>
+
+          <!-- Step 1: Upload -->
+          <div class="form-group">
+            <label for="csvFileInput">Selecione o arquivo CSV:</label>
+            <div class="row">
+              <input type="file" id="csvFileInput" accept=".csv,text/csv" />
+              <button
+                class="btn btn-primary"
+                id="btnAnalyzeCsv"
+                onclick="analyzeCsv()"
+              >
+                Analisar CSV
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div id="importPreviewContainer" style="display: none">
+          <!-- Step 2 & 3: Estrutura + Mapeamento -->
+          <div class="card">
+            <h3>Etapas 2 e 3 — Estrutura e Mapeamento dos Campos</h3>
+            <p id="csvStructureInfo" style="color: var(--muted)"></p>
+            <div class="grid-2" id="mappingFieldsGrid"></div>
+            <div style="margin-top: 12px">
+              <button class="btn btn-secondary" onclick="reapplyMapping()">
+                Reaplicar Mapeamento
+              </button>
+            </div>
+          </div>
+
+          <!-- Step 6: Resumo e Consentimentos -->
+          <div class="card">
+            <h3>
+              Etapas 5 e 6 — Pré-visualização e Situação dos Consentimentos
+            </h3>
+            <div class="grid-metrics" id="previewSummaryMetrics"></div>
+          </div>
+
+          <!-- Step 4: Contatos formatados -->
+          <div class="card">
+            <h3>Etapa 4 — Amostra de Contatos Formatados (primeiros 50)</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Linha</th>
+                    <th>Nome</th>
+                    <th>Telefone (Original → E.164)</th>
+                    <th>E-mail</th>
+                    <th>Marketing</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="formattedRowsBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Step 5: Duplicados e Erros -->
+          <div class="card">
+            <h3>Etapa 5 — Duplicados e Registros Rejeitados</h3>
+            <div class="grid-2">
+              <div>
+                <h4>
+                  Duplicados Detectados (<span id="dupCountBadge">0</span>)
+                </h4>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Linha</th>
+                        <th>Critério</th>
+                        <th>Chave</th>
+                        <th>Origem</th>
+                      </tr>
+                    </thead>
+                    <tbody id="duplicatesBody"></tbody>
+                  </table>
+                </div>
+              </div>
+              <div>
+                <h4>Rejeitados / Erros (<span id="rejCountBadge">0</span>)</h4>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Linha</th>
+                        <th>Motivos</th>
+                      </tr>
+                    </thead>
+                    <tbody id="rejectedBody"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 7: Confirmar ou Cancelar -->
+          <div class="card">
+            <h3>Etapa 7 — Confirmar Importação</h3>
+            <p style="color: var(--muted)">
+              A importação é executada em transação SQLite. Todos os contatos
+              com telefone válido ficarão elegíveis para campanhas (exceto
+              números que pedirem cancelamento ou estiverem na lista de
+              supressão).
+            </p>
+            <div class="row">
+              <button
+                class="btn btn-primary"
+                id="btnConfirmImport"
+                onclick="confirmImport()"
+              >
+                Confirmar Importação
+              </button>
+              <button class="btn btn-secondary" onclick="resetImport()">
+                Cancelar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 8: Relatório Final -->
+        <div id="importFinalReport" class="card" style="display: none">
+          <h3>Etapa 8 — Relatório Final da Importação</h3>
+          <div id="finalReportContent"></div>
+          <div class="row" style="margin-top: 14px">
+            <button
+              class="btn btn-warning"
+              id="btnDownloadRejected"
+              style="display: none"
+              onclick="downloadRejectedCsv()"
+            >
+              Exportar Rejeitados (CSV)
+            </button>
+            <button class="btn btn-secondary" onclick="resetImport()">
+              Nova Importação
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- CAMPANHAS -->
+      <section id="tab-campaigns" class="tab-panel">
+        <div class="grid-2">
+          <div class="card">
+            <h2>Nova Campanha</h2>
+            <div id="campaignAlert"></div>
+            <div class="form-group">
+              <label for="campTemplateSelect">Modelos de Mensagem Salvos</label>
+              <div class="row" style="gap: 8px">
+                <select
+                  id="campTemplateSelect"
+                  style="flex: 1; min-width: 180px"
+                ></select>
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  onclick="applySelectedTemplate()"
+                >
+                  Carregar
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  onclick="saveCurrentAsTemplate()"
+                >
+                  Salvar como Modelo
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-danger"
+                  onclick="deleteSelectedTemplate()"
+                >
+                  Apagar
+                </button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="campName">Nome da Campanha</label>
+              <input
+                type="text"
+                id="campName"
+                placeholder="Ex: Black Friday — Lentes em Resina"
+              />
+            </div>
+            <div class="form-group">
+              <label for="campDesc">Descrição</label>
+              <input
+                type="text"
+                id="campDesc"
+                placeholder="Descrição interna opcional"
+              />
+            </div>
+            <div class="form-group">
+              <label for="campMessage"
+                >Mensagem (variáveis: {first_name}, {last_name},
+                {full_name})</label
+              >
+              <textarea
+                id="campMessage"
+                style="min-height: 210px"
+                oninput="updateMessagePreview()"
+              >
+🔥🖤 **BLACK FRIDAY DA TRANSFORMAÇÃO DO SORRISO!** 🖤🔥
+
+Olá, {first_name}! 😍
+
+Chegou a oportunidade que você estava esperando para conquistar aquele sorriso mais branco, bonito e harmonioso! ✨
+
+😁 **BLACK FRIDAY ESPECIAL – LENTES EM RESINA!**
+
+Imagine transformar seu sorriso, corrigir pequenas imperfeições, melhorar o formato e conquistar dentes com aparência natural e muito mais harmônica!
+
+💎 **CONDIÇÕES EXCLUSIVAS PARA LENTES EM RESINA!**
+
+🔥 Ofertas especiais por tempo limitado!
+✨ Condições diferenciadas para transformar seu sorriso.
+🦷 Avaliação personalizada para encontrar a melhor opção para você.
+
+⏰ **ATENÇÃO: ESSA OPORTUNIDADE É POR TEMPO LIMITADO!**
+
+Não deixe para depois o sorriso que você sempre desejou!
+
+📲 **Responda AGENDAR** e nossa equipe entrará em contato para apresentar as condições especiais e marcar sua avaliação.
+
+🖤 Seu novo sorriso pode começar agora!
+
+*Condições sujeitas à avaliação odontológica e disponibilidade da campanha.*
+
+Para deixar de receber mensagens promocionais, responda **SAIR**.</textarea
+              >
+            </div>
+            <div class="form-group">
+              <label for="campMedia"
+                >Mídia opcional (JPG, PNG, WEBP, MP4, PDF)</label
+              >
+              <input
+                type="file"
+                id="campMedia"
+                accept=".jpg,.jpeg,.png,.webp,.mp4,.pdf"
+                onchange="clearReusedMedia()"
+              />
+              <div
+                id="reusedMediaBox"
+                style="display: none; margin-top: 8px"
+                class="alert alert-info"
+              >
+                <span id="reusedMediaLabel"></span>
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  style="margin-left: 8px; padding: 4px 10px; font-size: 0.8rem"
+                  onclick="clearReusedMedia()"
+                >
+                  Remover mídia
+                </button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="campSchedule">Agendamento opcional</label>
+              <input type="datetime-local" id="campSchedule" />
+            </div>
+            <div class="form-group">
+              <label for="campMaxRecipients"
+                >Limitar destinatários deste lote (opcional — vazio =
+                todos)</label
+              >
+              <input
+                type="number"
+                id="campMaxRecipients"
+                min="1"
+                placeholder="Ex: 50 (para dividir uma base grande em campanhas menores)"
+                style="
+                  width: 100%;
+                  padding: 9px 12px;
+                  border: 1px solid var(--border);
+                  border-radius: 7px;
+                  font-size: 0.92rem;
+                "
+              />
+            </div>
+            <div class="alert alert-info" id="authorizedCountInfo">
+              Carregando destinatários autorizados...
+            </div>
+            <button class="btn btn-primary" onclick="createCampaign()">
+              Criar Campanha
+            </button>
+          </div>
+
+          <div class="card">
+            <h2>Pré-visualização da Mensagem</h2>
+            <p style="color: var(--muted); font-size: 0.88rem">
+              Exemplo renderizado com contato fictício (Maria Silva):
+            </p>
+            <div class="preview-box" id="messagePreviewBox"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div
+            class="row"
+            style="justify-content: space-between; margin-bottom: 10px"
+          >
+            <h2 style="margin: 0">
+              Controle de Taxa (Rate Limiting) e Envio em Lotes
+            </h2>
+            <button class="btn btn-secondary" onclick="loadQueueSettings()">
+              Atualizar Status
+            </button>
+          </div>
+          <p style="color: var(--muted); margin-top: 0; font-size: 0.88rem">
+            Configurações persistidas no banco SQLite para controlar a cadência
+            de envio e pausar automaticamente entre lotes (use
+            <code>0</code> para desativar um limite).
+          </p>
+          <div id="queueSettingsAlert"></div>
+          <div id="queueRateStatusBox" class="alert alert-info">
+            Carregando status da fila...
+          </div>
+          <div class="grid-metrics" style="margin-bottom: 14px">
+            <div>
+              <label for="qlIntervalSec">Intervalo entre mensagens (seg)</label>
+              <input
+                type="number"
+                id="qlIntervalSec"
+                min="0"
+                value="15"
+                style="
+                  width: 100%;
+                  padding: 9px 12px;
+                  border: 1px solid var(--border);
+                  border-radius: 7px;
+                "
+              />
+            </div>
+            <div>
+              <label for="qlMaxHour">Máx. mensagens / hora</label>
+              <input
+                type="number"
+                id="qlMaxHour"
+                min="0"
+                value="60"
+                style="
+                  width: 100%;
+                  padding: 9px 12px;
+                  border: 1px solid var(--border);
+                  border-radius: 7px;
+                "
+              />
+            </div>
+            <div>
+              <label for="qlMaxDay">Máx. mensagens / dia (24h)</label>
+              <input
+                type="number"
+                id="qlMaxDay"
+                min="0"
+                value="250"
+                style="
+                  width: 100%;
+                  padding: 9px 12px;
+                  border: 1px solid var(--border);
+                  border-radius: 7px;
+                "
+              />
+            </div>
+            <div>
+              <label for="qlBatchSize">Tamanho do lote (msgs)</label>
+              <input
+                type="number"
+                id="qlBatchSize"
+                min="0"
+                value="25"
+                style="
+                  width: 100%;
+                  padding: 9px 12px;
+                  border: 1px solid var(--border);
+                  border-radius: 7px;
+                "
+              />
+            </div>
+            <div>
+              <label for="qlBatchPauseMin">Pausa entre lotes (min)</label>
+              <input
+                type="number"
+                id="qlBatchPauseMin"
+                min="0"
+                value="5"
+                style="
+                  width: 100%;
+                  padding: 9px 12px;
+                  border: 1px solid var(--border);
+                  border-radius: 7px;
+                "
+              />
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="saveQueueSettings()">
+            Salvar Configurações de Taxa
+          </button>
+        </div>
+
+        <div class="card">
+          <div
+            class="row"
+            style="justify-content: space-between; margin-bottom: 10px"
+          >
+            <h2 style="margin: 0">Campanhas Cadastradas</h2>
+            <div class="row" style="gap: 8px">
+              <button class="btn btn-secondary" onclick="loadCampaigns()">
+                Atualizar
+              </button>
+              <button class="btn btn-danger" onclick="deleteAllCampaigns()">
+                Apagar Todas as Campanhas
+              </button>
+            </div>
+          </div>
+          <div id="campaignsListAlert"></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Nome</th>
+                  <th>Status</th>
+                  <th>Agendamento</th>
+                  <th>Progresso</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="campaignsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- CONTATOS & SUPRESSÃO -->
+      <section id="tab-contacts" class="tab-panel">
+        <div class="card">
+          <div
+            class="row"
+            style="justify-content: space-between; margin-bottom: 12px"
+          >
+            <h2 style="margin: 0">Contatos Importados</h2>
+            <button class="btn btn-danger" onclick="deleteAllContacts()">
+              Apagar Todos os Contatos
+            </button>
+          </div>
+          <div id="contactsAlert"></div>
+          <div class="row" style="margin-bottom: 12px">
+            <input
+              type="text"
+              id="contactSearch"
+              placeholder="Buscar por nome, telefone ou e-mail..."
+              style="max-width: 320px"
+            />
+            <select id="contactConsentFilter" style="max-width: 220px">
+              <option value="">Todos os consentimentos</option>
+              <option value="granted">Com consentimento</option>
+              <option value="none">Sem consentimento</option>
+              <option value="revoked">Revogado</option>
+            </select>
+            <button class="btn btn-secondary" onclick="loadContacts()">
+              Filtrar
+            </button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Nome</th>
+                  <th>Telefone</th>
+                  <th>E-mail</th>
+                  <th>Consentimento Marketing</th>
+                  <th>Origem</th>
+                </tr>
+              </thead>
+              <tbody id="contactsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>
+            Bot de Cancelamento (Resposta Automática ao SAIR / PARAR / CANCELAR)
+          </h3>
+          <p style="color: var(--muted); margin-top: 0; font-size: 0.88rem">
+            Quando um contato responder <code>SAIR</code>, <code>PARAR</code> ou
+            <code>CANCELAR</code> no WhatsApp, ele é bloqueado na lista de
+            supressão e o bot responde automaticamente com a confirmação abaixo
+            (aceita <code>{first_name}</code> e <code>{full_name}</code>).
+          </p>
+          <div id="botSettingsAlert"></div>
+          <div class="grid-2">
+            <div>
+              <div class="form-group">
+                <label
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    cursor: pointer;
+                  "
+                >
+                  <input
+                    type="checkbox"
+                    id="botEnabled"
+                    checked
+                    style="width: auto"
+                  />
+                  Ativar resposta automática no WhatsApp ao sair
+                </label>
+              </div>
+              <div class="form-group">
+                <label for="botOptOutReply"
+                  >Mensagem enviada quando a pessoa pedir para sair</label
+                >
+                <textarea
+                  id="botOptOutReply"
+                  style="min-height: 90px"
+                ></textarea>
+              </div>
+            </div>
+            <div>
+              <div class="form-group">
+                <label
+                  style="
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    cursor: pointer;
+                  "
+                >
+                  <input
+                    type="checkbox"
+                    id="botAllowResubscribe"
+                    checked
+                    style="width: auto"
+                  />
+                  Permitir reativação quando responder <code>VOLTAR</code> ou
+                  <code>REATIVAR</code>
+                </label>
+              </div>
+              <div class="form-group">
+                <label for="botResubscribeReply"
+                  >Mensagem enviada quando a pessoa reativar</label
+                >
+                <textarea
+                  id="botResubscribeReply"
+                  style="min-height: 90px"
+                ></textarea>
+              </div>
+            </div>
+          </div>
+          <div class="row" style="justify-content: space-between">
+            <button class="btn btn-primary" onclick="saveBotSettings()">
+              Salvar Configurações do Bot
+            </button>
+            <div class="row">
+              <input
+                type="text"
+                id="botTestPhone"
+                placeholder="+5511987654321"
+                style="max-width: 170px"
+              />
+              <input
+                type="text"
+                id="botTestMsg"
+                value="SAIR"
+                placeholder="SAIR ou VOLTAR"
+                style="max-width: 140px"
+              />
+              <button class="btn btn-secondary" onclick="simulateBotOptOut()">
+                Simular Comando
+              </button>
+            </div>
+          </div>
+          <div id="botSimResult" style="margin-top: 12px"></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Histórico de Importações</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Arquivo</th>
+                    <th>Total</th>
+                    <th>Novos</th>
+                    <th>Atual.</th>
+                    <th>Dupl.</th>
+                    <th>Rej.</th>
+                  </tr>
+                </thead>
+                <tbody id="historyTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Lista de Supressão (Opt-out)</h3>
+            <div class="row" style="margin-bottom: 12px">
+              <input
+                type="text"
+                id="suppressPhone"
+                placeholder="+5511987654321"
+                style="max-width: 190px"
+              />
+              <input
+                type="text"
+                id="suppressReason"
+                placeholder="Motivo (ex: SAIR)"
+                style="max-width: 180px"
+              />
+              <button class="btn btn-danger" onclick="addSuppression()">
+                Bloquear
+              </button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Telefone</th>
+                    <th>Motivo</th>
+                    <th>Data</th>
+                  </tr>
+                </thead>
+                <tbody id="suppressionTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const INTERNAL_FIELDS = [
+        ['first_name', 'Nome (firstname)'],
+        ['last_name', 'Sobrenome (lastname)'],
+        ['email', 'E-mail (email)'],
+        ['phone', 'Telefone (phone)'],
+        ['address', 'Endereço (address)'],
+        ['notes', 'Observações (note)'],
+        ['birthday', 'Aniversário (birthday)'],
+        ['privacy_consent_at', 'Privacidade (privacyPolicyAcceptedAt)'],
+        [
+          'marketing_consent_at',
+          'Marketing (marketingNotificationsAcceptedAt)',
+        ],
+      ];
+
+      let currentCsvBase64 = null;
+      let currentCsvFilename = null;
+      let currentPreview = null;
+      let lastRejectedCsv = '';
+      let waPollTimer = null;
+
+      function openTab(tabName) {
+        document
+          .querySelectorAll('nav button')
+          .forEach((b) => b.classList.remove('active'));
+        document
+          .querySelectorAll('.tab-panel')
+          .forEach((p) => p.classList.remove('active'));
+        const btn = document.querySelector(`nav button[data-tab="${tabName}"]`);
+        if (btn) btn.classList.add('active');
+        const panel = document.getElementById('tab-' + tabName);
+        if (panel) panel.classList.add('active');
+        if (tabName === 'dashboard') loadDashboard();
+        if (tabName === 'whatsapp') loadWhatsappStatus();
+        if (tabName === 'campaigns') {
+          loadCampaigns();
+          loadAuthorizedCount();
+          loadQueueSettings();
+          loadTemplates();
+        }
+        if (tabName === 'contacts') {
+          loadContacts();
+          loadImportHistory();
+          loadSuppression();
+          loadBotSettings();
+        }
+      }
+
+      // Tabs
+      document.querySelectorAll('nav button').forEach((btn) => {
+        btn.addEventListener('click', () => openTab(btn.dataset.tab));
+      });
+
+      function esc(str) {
+        return String(str ?? '').replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              '&': '&amp;',
+              '<': '&lt;',
+              '>': '&gt;',
+              '"': '&quot;',
+              "'": '&#39;',
+            }[c])
+        );
+      }
+
+      async function api(url, opts = {}) {
+        const res = await fetch(url, {
+          headers: { 'Content-Type': 'application/json' },
+          ...opts,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Erro na requisição');
+        return data;
+      }
+
+      async function loadHealth() {
+        try {
+          const data = await api('/api/health');
+          const badge = document.getElementById('healthBadge');
+          if (data.providerConnected) {
+            badge.textContent = `WhatsApp: Conectado (${data.provider})`;
+            badge.style.background = '#166534';
+            badge.style.color = '#dcfce7';
+          } else if (data.whatsappSession?.state === 'qr_ready') {
+            badge.textContent =
+              'WhatsApp: QR Code pronto (clique para escanear)';
+            badge.style.background = '#92400e';
+            badge.style.color = '#fef3c7';
+          } else if (data.whatsappSession?.state === 'connecting') {
+            badge.textContent = 'WhatsApp: Gerando QR Code...';
+            badge.style.background = '#1e40af';
+            badge.style.color = '#dbeafe';
+          } else {
+            badge.textContent = 'WhatsApp: Desconectado (clique para conectar)';
+            badge.style.background = '#1e293b';
+            badge.style.color = '#cbd5e1';
+          }
+        } catch {
+          document.getElementById('healthBadge').textContent =
+            'Servidor indisponível';
+        }
+      }
+
+      function renderWhatsappStatus(st) {
+        const box = document.getElementById('waStatusBox');
+        const qrContainer = document.getElementById('waQrContainer');
+        const qrImage = document.getElementById('waQrImage');
+        const qrHint = document.getElementById('waQrHint');
+        const btnConnect = document.getElementById('btnWaConnect');
+        const btnDisconnect = document.getElementById('btnWaDisconnect');
+        const alertBox = document.getElementById('waAlert');
+
+        alertBox.innerHTML = '';
+
+        if (st.state === 'connected') {
+          box.className = 'alert alert-ok';
+          box.innerHTML = `Status: <strong>Conectado</strong> (sessão: ${esc(
+            st.sessionName
+          )}) — pronto para enviar campanhas!`;
+          qrContainer.style.display = 'none';
+          btnConnect.style.display = 'none';
+          btnDisconnect.style.display = 'inline-flex';
+          stopWaPolling();
+        } else if (st.state === 'qr_ready' && st.qrCodeBase64) {
+          box.className = 'alert alert-warn';
+          box.innerHTML = `Status: <strong>Aguardando leitura do QR Code</strong> (tentativa ${
+            st.attempts || 1
+          })`;
+          qrImage.src = st.qrCodeBase64;
+          qrHint.textContent =
+            'O QR Code atualiza automaticamente caso expire.';
+          qrContainer.style.display = 'block';
+          btnConnect.style.display = 'none';
+          btnDisconnect.style.display = 'inline-flex';
+          startWaPolling();
+        } else if (st.state === 'connecting') {
+          box.className = 'alert alert-info';
+          const steps = {
+            initializing: 'Iniciando o navegador...',
+            notLogged: 'Aguardando QR Code...',
+            isLogged: 'Sessão salva encontrada, entrando...',
+            qrReadSuccess: 'QR Code lido, finalizando login...',
+          };
+          const stepText =
+            steps[st.statusSession] || st.statusSession || 'Iniciando...';
+          box.innerHTML = `Status: <strong>Conectando</strong> — ${esc(
+            stepText
+          )}<br><small>Se já conectou antes, a sessão salva é reaproveitada (sem QR Code). Primeira vez: leva ~15–30s.</small>`;
+          qrContainer.style.display = 'none';
+          btnConnect.disabled = true;
+          btnDisconnect.style.display = 'inline-flex';
+          startWaPolling();
+        } else if (st.state === 'error') {
+          box.className = 'alert alert-err';
+          box.innerHTML = `Status: <strong>Erro na conexão</strong>`;
+          alertBox.innerHTML = `<div class="alert alert-err">${esc(
+            st.error || 'Falha ao iniciar sessão do WhatsApp'
+          )}</div>`;
+          qrContainer.style.display = 'none';
+          btnConnect.style.display = 'inline-flex';
+          btnConnect.disabled = false;
+          btnDisconnect.style.display = 'none';
+          stopWaPolling();
+        } else {
+          box.className = 'alert alert-info';
+          box.innerHTML = `Status: <strong>Desconectado</strong>. Clique em "Gerar QR Code / Conectar" para iniciar.`;
+          qrContainer.style.display = 'none';
+          btnConnect.style.display = 'inline-flex';
+          btnConnect.disabled = false;
+          btnDisconnect.style.display = 'none';
+          stopWaPolling();
+        }
+        loadHealth();
+      }
+
+      function startWaPolling() {
+        if (waPollTimer) return;
+        waPollTimer = setInterval(() => {
+          loadWhatsappStatus();
+        }, 2000);
+      }
+
+      function stopWaPolling() {
+        if (waPollTimer) {
+          clearInterval(waPollTimer);
+          waPollTimer = null;
+        }
+      }
+
+      async function loadWhatsappStatus() {
+        try {
+          const st = await api('/api/whatsapp/status');
+          renderWhatsappStatus(st);
+        } catch (err) {
+          document.getElementById(
+            'waAlert'
+          ).innerHTML = `<div class="alert alert-err">${esc(
+            err.message
+          )}</div>`;
+        }
+      }
+
+      async function connectWhatsapp() {
+        const sessionName =
+          document.getElementById('waSessionName').value || 'campanhas';
+        try {
+          const st = await api('/api/whatsapp/connect', {
+            method: 'POST',
+            body: JSON.stringify({ sessionName }),
+          });
+          renderWhatsappStatus(st);
+        } catch (err) {
+          document.getElementById(
+            'waAlert'
+          ).innerHTML = `<div class="alert alert-err">${esc(
+            err.message
+          )}</div>`;
+        }
+      }
+
+      async function logoutWhatsapp() {
+        if (
+          !confirm(
+            'Encerrar a sessão atual e apagar os dados locais? Será necessário escanear um novo QR Code.'
+          )
+        )
+          return;
+        try {
+          const st = await api('/api/whatsapp/logout', { method: 'POST' });
+          renderWhatsappStatus(st);
+        } catch (err) {
+          document.getElementById(
+            'waAlert'
+          ).innerHTML = `<div class="alert alert-err">${esc(
+            err.message
+          )}</div>`;
+        }
+      }
+
+      async function disconnectWhatsapp() {
+        try {
+          const st = await api('/api/whatsapp/disconnect', { method: 'POST' });
+          renderWhatsappStatus(st);
+        } catch (err) {
+          document.getElementById(
+            'waAlert'
+          ).innerHTML = `<div class="alert alert-err">${esc(
+            err.message
+          )}</div>`;
+        }
+      }
+
+      async function loadDashboard() {
+        const m = await api('/api/dashboard');
+        const cards = [
+          ['Contatos Importados', m.totalContacts, 'info'],
+          ['Com Consentimento', m.contactsWithConsent, 'ok'],
+          ['Sem Consentimento', m.contactsWithoutConsent, 'warn'],
+          ['Total de Campanhas', m.totalCampaigns, ''],
+          ['Em Andamento', m.runningCampaigns, 'info'],
+          ['Agendadas', m.scheduledCampaigns, 'warn'],
+          ['Mensagens Enviadas', m.sentMessages, 'ok'],
+          ['Mensagens Entregues', m.deliveredMessages, 'ok'],
+          ['Mensagens com Erro', m.failedMessages, 'err'],
+          ['Cancelamentos (Opt-out)', m.suppressedContacts, 'err'],
+        ];
+        document.getElementById('dashboardMetrics').innerHTML = cards
+          .map(
+            ([label, val, cls]) =>
+              `<div class="metric ${cls}"><div class="label">${label}</div><div class="value">${val}</div></div>`
+          )
+          .join('');
+      }
+
+      function setStepper(activeStep) {
+        document
+          .querySelectorAll('#importStepper .step-chip')
+          .forEach((chip) => {
+            const s = Number(chip.dataset.step);
+            chip.classList.remove('active', 'done');
+            if (s < activeStep) chip.classList.add('done');
+            else if (s === activeStep) chip.classList.add('active');
+          });
+      }
+
+      function fileToBase64(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const result = String(reader.result || '');
+            resolve(result.includes(',') ? result.split(',')[1] : result);
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      async function analyzeCsv(customMapping) {
+        const alertBox = document.getElementById('importAlert');
+        alertBox.innerHTML = '';
+        try {
+          if (!customMapping) {
+            const fileInput = document.getElementById('csvFileInput');
+            const file = fileInput.files[0];
+            if (!file) throw new Error('Selecione um arquivo CSV primeiro.');
+            currentCsvFilename = file.name;
+            currentCsvBase64 = await fileToBase64(file);
+          }
+          const data = await api('/api/imports/preview', {
+            method: 'POST',
+            body: JSON.stringify({
+              filename: currentCsvFilename,
+              csvBase64: currentCsvBase64,
+              mapping: customMapping,
+            }),
+          });
+          currentPreview = data;
+          renderImportPreview(data);
+          setStepper(7);
+        } catch (err) {
+          alertBox.innerHTML = `<div class="alert alert-err">${esc(
+            err.message
+          )}</div>`;
+        }
+      }
+
+      function reapplyMapping() {
+        const mapping = {};
+        INTERNAL_FIELDS.forEach(([key]) => {
+          const val = document.getElementById('map_' + key)?.value;
+          if (val) mapping[key] = val;
+        });
+        analyzeCsv(mapping);
+      }
+
+      function renderImportPreview(data) {
+        const s = data.summary;
+        document.getElementById('importPreviewContainer').style.display =
+          'block';
+        document.getElementById('importFinalReport').style.display = 'none';
+        document.getElementById(
+          'csvStructureInfo'
+        ).textContent = `Arquivo: ${s.filename} | Delimitador detectado: "${s.delimiter}" | Colunas: ${s.headers.length} | Registros: ${s.totalRecords}`;
+
+        document.getElementById('mappingFieldsGrid').innerHTML =
+          INTERNAL_FIELDS.map(([key, label]) => {
+            const options = ['<option value="">(Ignorar)</option>']
+              .concat(
+                s.headers.map(
+                  (h) =>
+                    `<option value="${esc(h)}" ${
+                      s.mapping[key] === h ? 'selected' : ''
+                    }>${esc(h)}</option>`
+                )
+              )
+              .join('');
+            return `<div><label>${esc(
+              label
+            )}</label><select id="map_${key}">${options}</select></div>`;
+          }).join('');
+
+        const summaryCards = [
+          ['Total de Registros', s.totalRecords, 'info'],
+          ['Contatos Válidos', s.validContacts, 'ok'],
+          ['Sem Telefone', s.contactsWithoutPhone, 'warn'],
+          ['Telefones Inválidos/Incompletos', s.invalidPhones, 'err'],
+          ['E-mails Inválidos', s.invalidEmails, 'err'],
+          ['Duplicados', s.duplicateRecords, 'warn'],
+          ['Dados Incompletos', s.incompleteRecords, 'warn'],
+          ['Com Consentimento Marketing', s.withMarketingConsent, 'ok'],
+          ['Sem Consentimento Marketing', s.withoutMarketingConsent, 'warn'],
+        ];
+        document.getElementById('previewSummaryMetrics').innerHTML =
+          summaryCards
+            .map(
+              ([l, v, c]) =>
+                `<div class="metric ${c}"><div class="label">${l}</div><div class="value">${v}</div></div>`
+            )
+            .join('');
+
+        document.getElementById('formattedRowsBody').innerHTML =
+          data.normalizedRows
+            .slice(0, 50)
+            .map((r) => {
+              const consentPill =
+                r.marketing_consent_status === 'granted'
+                  ? '<span class="pill pill-green">Autorizado</span>'
+                  : '<span class="pill pill-gray">Sem consentimento</span>';
+              const statusPill = r.isValidForImport
+                ? '<span class="pill pill-green">Válido</span>'
+                : `<span class="pill pill-red">Rejeitado</span>`;
+              return `<tr>
+          <td>${r.rowNumber}</td>
+          <td>${esc(r.full_name || '—')}</td>
+          <td>${esc(r.phoneRaw || '—')} → <strong>${esc(
+                r.phone || '—'
+              )}</strong></td>
+          <td>${esc(r.email || r.emailRaw || '—')}</td>
+          <td>${consentPill}</td>
+          <td>${statusPill}</td>
+        </tr>`;
+            })
+            .join('');
+
+        document.getElementById('dupCountBadge').textContent =
+          data.duplicates.length;
+        document.getElementById('duplicatesBody').innerHTML =
+          data.duplicates
+            .slice(0, 50)
+            .map(
+              (d) =>
+                `<tr><td>${d.rowNumber}</td><td>${esc(
+                  d.matchType
+                )}</td><td>${esc(d.matchKey)}</td><td>${esc(
+                  d.source
+                )}</td></tr>`
+            )
+            .join('') ||
+          '<tr><td colspan="4">Nenhum duplicado encontrado.</td></tr>';
+
+        document.getElementById('rejCountBadge').textContent =
+          data.rejected.length;
+        document.getElementById('rejectedBody').innerHTML =
+          data.rejected
+            .slice(0, 50)
+            .map(
+              (r) =>
+                `<tr><td>${r.rowNumber}</td><td>${esc(
+                  r.reasons.join('; ')
+                )}</td></tr>`
+            )
+            .join('') ||
+          '<tr><td colspan="2">Nenhum registro rejeitado.</td></tr>';
+      }
+
+      async function confirmImport() {
+        const alertBox = document.getElementById('importAlert');
+        alertBox.innerHTML = '';
+        try {
+          const mapping = {};
+          INTERNAL_FIELDS.forEach(([key]) => {
+            const val = document.getElementById('map_' + key)?.value;
+            if (val) mapping[key] = val;
+          });
+          const res = await api('/api/imports/confirm', {
+            method: 'POST',
+            body: JSON.stringify({
+              filename: currentCsvFilename,
+              csvBase64: currentCsvBase64,
+              mapping,
+            }),
+          });
+          lastRejectedCsv = res.rejectedCsv || '';
+          document.getElementById('importPreviewContainer').style.display =
+            'none';
+          document.getElementById('importFinalReport').style.display = 'block';
+          document.getElementById('finalReportContent').innerHTML = `
+          <div class="alert alert-ok">
+            Importação concluída com sucesso em ${esc(res.history.imported_at)}!
+          </div>
+          <div class="grid-metrics">
+            <div class="metric info"><div class="label">Total Lido</div><div class="value">${
+              res.history.total_records
+            }</div></div>
+            <div class="metric ok"><div class="label">Novos Inseridos</div><div class="value">${
+              res.importedCount
+            }</div></div>
+            <div class="metric ok"><div class="label">Atualizados</div><div class="value">${
+              res.updatedCount
+            }</div></div>
+            <div class="metric warn"><div class="label">Duplicados Consolidados</div><div class="value">${
+              res.duplicateCount
+            }</div></div>
+            <div class="metric err"><div class="label">Rejeitados</div><div class="value">${
+              res.rejectedCount
+            }</div></div>
+          </div>
+        `;
+          document.getElementById('btnDownloadRejected').style.display =
+            lastRejectedCsv ? 'inline-flex' : 'none';
+          setStepper(8);
+          loadDashboard();
+        } catch (err) {
+          alertBox.innerHTML = `<div class="alert alert-err">${esc(
+            err.message
+          )}</div>`;
+        }
+      }
+
+      function downloadRejectedCsv() {
+        if (!lastRejectedCsv) return;
+        const blob = new Blob([lastRejectedCsv], {
+          type: 'text/csv;charset=utf-8;',
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `rejeitados_${currentCsvFilename || 'contatos.csv'}`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+
+      function resetImport() {
+        currentCsvBase64 = null;
+        currentCsvFilename = null;
+        currentPreview = null;
+        lastRejectedCsv = '';
+        document.getElementById('csvFileInput').value = '';
+        document.getElementById('importPreviewContainer').style.display =
+          'none';
+        document.getElementById('importFinalReport').style.display = 'none';
+        document.getElementById('importAlert').innerHTML = '';
+        setStepper(1);
+      }
+
+      let cachedTemplates = [];
+
+      async function loadTemplates() {
+        try {
+          const data = await api('/api/templates');
+          cachedTemplates = data.items || [];
+          const sel = document.getElementById('campTemplateSelect');
+          if (!sel) return;
+          sel.innerHTML = cachedTemplates.length
+            ? cachedTemplates
+                .map((t) => `<option value="${t.id}">${esc(t.name)}</option>`)
+                .join('')
+            : '<option value="">(Nenhum modelo salvo)</option>';
+        } catch {}
+      }
+
+      function applySelectedTemplate() {
+        const id = Number(document.getElementById('campTemplateSelect').value);
+        const tpl = cachedTemplates.find((t) => t.id === id);
+        if (!tpl) return;
+        document.getElementById('campName').value = tpl.name;
+        document.getElementById('campDesc').value = tpl.description || '';
+        document.getElementById('campMessage').value = tpl.message;
+        updateMessagePreview();
+        document.getElementById(
+          'campaignAlert'
+        ).innerHTML = `<div class="alert alert-info">Modelo "${esc(
+          tpl.name
+        )}" carregado no formulário.</div>`;
+      }
+
+      async function saveCurrentAsTemplate() {
+        const alertBox = document.getElementById('campaignAlert');
+        alertBox.innerHTML = '';
+        const message = document.getElementById('campMessage').value;
+        const defaultName =
+          document.getElementById('campName').value.trim() || 'Novo Modelo';
+        const name = prompt(
+          'Nome para salvar este modelo de mensagem:',
+          defaultName
+        );
+        if (!name) return;
+        try {
+          await api('/api/templates', {
+            method: 'POST',
+            body: JSON.stringify({
+              name,
+              description: document.getElementById('campDesc').value || null,
+              message,
+            }),
+          });
+          alertBox.innerHTML = `<div class="alert alert-ok">Modelo "${esc(
+            name
+          )}" salvo permanentemente!</div>`;
+          loadTemplates();
+        } catch (err) {
+          alertBox.innerHTML = `<div class="alert alert-err">${esc(
+            err.message
+          )}</div>`;
+        }
+      }
+
+      async function deleteSelectedTemplate() {
+        const id = Number(document.getElementById('campTemplateSelect').value);
+        const tpl = cachedTemplates.find((t) => t.id === id);
+        if (!tpl) return;
+        if (!confirm(`Apagar o modelo "${tpl.name}"?`)) return;
+        await api(`/api/templates/${id}`, { method: 'DELETE' });
+        loadTemplates();
+      }
+
+      function updateMessagePreview() {
+        const tpl = document.getElementById('campMessage').value;
+        const rendered = tpl
+          .replace(/\{first_name\}/g, 'Maria')
+          .replace(/\{last_name\}/g, 'Silva')
+          .replace(/\{full_name\}/g, 'Maria Silva');
+        document.getElementById('messagePreviewBox').textContent = rendered;
+      }
+
+      async function loadAuthorizedCount() {
+        const data = await api('/api/contacts/authorized');
+        document.getElementById('authorizedCountInfo').textContent =
+          data.requireConsent
+            ? `Destinatários elegíveis (telefone válido, consentimento de marketing e fora da lista de supressão): ${data.total}`
+            : `Destinatários elegíveis (telefone válido, fora da lista de supressão e sem cancelamento): ${data.total}`;
+      }
+
+      let reusedMediaPath = null;
+      let reusedMediaType = null;
+
+      function clearReusedMedia() {
+        reusedMediaPath = null;
+        reusedMediaType = null;
+        const box = document.getElementById('reusedMediaBox');
+        if (box) box.style.display = 'none';
+      }
+
+      async function reuseCampaignInForm(id) {
+        const alertBox = document.getElementById('campaignAlert');
+        alertBox.innerHTML = '';
+        try {
+          const c = await api(`/api/campaigns/${id}`);
+          document.getElementById('campName').value = `${c.name} (nova)`;
+          document.getElementById('campDesc').value = c.description || '';
+          document.getElementById('campMessage').value = c.message || '';
+          document.getElementById('campMedia').value = '';
+          document.getElementById('campSchedule').value = '';
+          updateMessagePreview();
+
+          if (c.media_path) {
+            reusedMediaPath = c.media_path;
+            reusedMediaType = c.media_type;
+            const filename = c.media_path.split(/[\\/]/).pop();
+            document.getElementById(
+              'reusedMediaLabel'
+            ).textContent = `Mídia reaproveitada da campanha #${c.id}: ${filename}`;
+            document.getElementById('reusedMediaBox').style.display = 'block';
+          } else {
+            clearReusedMedia();
+          }
+
+          alertBox.innerHTML = `<div class="alert alert-info">Campanha #${c.id} carregada no formulário. Ajuste se quiser e clique em <strong>Criar Campanha</strong>.</div>`;
+          document
+            .getElementById('tab-campaigns')
+            .scrollIntoView({ behavior: 'smooth' });
+        } catch (err) {
+          alertBox.innerHTML = `<div class="alert alert-err">${esc(
+            err.message
+          )}</div>`;
+        }
+      }
+
+      async function duplicateCampaign(id, onlyNewContacts = false) {
+        const alertBox = document.getElementById('campaignAlert');
+        alertBox.innerHTML = '';
+        try {
+          const created = await api(`/api/campaigns/${id}/duplicate`, {
+            method: 'POST',
+            body: JSON.stringify({ onlyNewContacts }),
+          });
+          alertBox.innerHTML = `<div class="alert alert-ok">Campanha #${
+            created.id
+          } "${esc(created.name)}" duplicada com ${
+            created.stats.total
+          } destinatário(s)! Clique em <strong>Iniciar</strong> para disparar.</div>`;
+          loadCampaigns();
+          loadDashboard();
+        } catch (err) {
+          alertBox.innerHTML = `<div class="alert alert-err">${esc(
+            err.message
+          )}</div>`;
+        }
+      }
+
+      async function createCampaign() {
+        const alertBox = document.getElementById('campaignAlert');
+        alertBox.innerHTML = '';
+        try {
+          let mediaPath = reusedMediaPath;
+          let mediaType = reusedMediaType;
+          const mediaFile = document.getElementById('campMedia').files[0];
+          if (mediaFile) {
+            const dataBase64 = await fileToBase64(mediaFile);
+            const uploaded = await api('/api/media/upload', {
+              method: 'POST',
+              body: JSON.stringify({
+                filename: mediaFile.name,
+                mimeType: mediaFile.type,
+                dataBase64,
+              }),
+            });
+            mediaPath = uploaded.filePath;
+            mediaType = uploaded.mediaType;
+          }
+
+          const scheduleVal = document.getElementById('campSchedule').value;
+          const scheduledAt = scheduleVal
+            ? new Date(scheduleVal).toISOString()
+            : null;
+          const maxRecVal = document.getElementById('campMaxRecipients').value;
+          const maxRecipients = maxRecVal ? Number(maxRecVal) : null;
+
+          await api('/api/campaigns', {
+            method: 'POST',
+            body: JSON.stringify({
+              name: document.getElementById('campName').value,
+              description: document.getElementById('campDesc').value,
+              message: document.getElementById('campMessage').value,
+              media_path: mediaPath,
+              media_type: mediaType,
+              scheduled_at: scheduledAt,
+              maxRecipients,
+            }),
+          });
+          alertBox.innerHTML =
+            '<div class="alert alert-ok">Campanha criada com sucesso!</div>';
+          document.getElementById('campName').value = '';
+          document.getElementById('campDesc').value = '';
+          document.getElementById('campMedia').value = '';
+          document.getElementById('campSchedule').value = '';
+          document.getElementById('campMaxRecipients').value = '';
+          clearReusedMedia();
+          loadCampaigns();
+          loadDashboard();
+        } catch (err) {
+          alertBox.innerHTML = `<div class="alert alert-err">${esc(
+            err.message
+          )}</div>`;
+        }
+      }
+
+      async function deleteCampaign(id, name) {
+        const alertBox = document.getElementById('campaignsListAlert');
+        alertBox.innerHTML = '';
+        if (
+          !confirm(
+            `Deseja apagar a campanha #${id} "${name}" e seu histórico de envios?`
+          )
+        )
+          return;
+        try {
+          await api(`/api/campaigns/${id}`, { method: 'DELETE' });
+          openCampaignDetails.delete(id);
+          alertBox.innerHTML = `<div class="alert alert-ok">Campanha #${id} apagada com sucesso.</div>`;
+          loadCampaigns();
+          loadDashboard();
+          loadQueueSettings(false);
+        } catch (err) {
+          alertBox.innerHTML = `<div class="alert alert-err">${esc(
+            err.message
+          )}</div>`;
+        }
+      }
+
+      async function deleteAllCampaigns() {
+        const alertBox = document.getElementById('campaignsListAlert');
+        alertBox.innerHTML = '';
+        if (
+          !confirm(
+            'Tem certeza que deseja apagar TODAS as campanhas e seus históricos? Seus contatos e lista de supressão serão mantidos.'
+          )
+        )
+          return;
+        try {
+          const res = await api('/api/campaigns', { method: 'DELETE' });
+          openCampaignDetails.clear();
+          alertBox.innerHTML = `<div class="alert alert-ok">${res.deleted} campanha(s) apagada(s) com sucesso.</div>`;
+          loadCampaigns();
+          loadDashboard();
+          loadQueueSettings(false);
+        } catch (err) {
+          alertBox.innerHTML = `<div class="alert alert-err">${esc(
+            err.message
+          )}</div>`;
+        }
+      }
+
+      async function campaignAction(id, action) {
+        await api(`/api/campaigns/${id}/${action}`, { method: 'POST' });
+        loadCampaigns();
+        loadDashboard();
+      }
+
+      let campaignsRefreshTimer = null;
+      const openCampaignDetails = new Set();
+
+      function progressBar(s) {
+        const done = s.sent + s.delivered + s.failed + s.skipped + s.cancelled;
+        const pct = s.total ? Math.round((done / s.total) * 100) : 0;
+        const okPct = s.total ? ((s.sent + s.delivered) / s.total) * 100 : 0;
+        const errPct = s.total
+          ? ((s.failed + s.skipped + s.cancelled) / s.total) * 100
+          : 0;
+        return `<div style="min-width:200px">
+        <div style="display:flex;height:10px;border-radius:6px;overflow:hidden;background:#e2e8f0;">
+          <div style="width:${okPct}%;background:var(--primary)"></div>
+          <div style="width:${errPct}%;background:var(--danger)"></div>
+        </div>
+        <small><strong>${pct}%</strong> (${done}/${s.total}) · enviadas ${
+          s.sent + s.delivered
+        } · entregues ${s.delivered} · na fila ${
+          s.pending + s.queued + s.sending
+        } · erro ${s.failed} · puladas/canceladas ${
+          s.skipped + s.cancelled
+        }</small>
+      </div>`;
+      }
+
+      function renderQueueStatus(st, syncInputs = true) {
+        const s = st.settings;
+        if (syncInputs) {
+          document.getElementById('qlIntervalSec').value = Math.round(
+            s.dispatchIntervalMs / 1000
+          );
+          document.getElementById('qlMaxHour').value = s.maxPerHour;
+          document.getElementById('qlMaxDay').value = s.maxPerDay;
+          document.getElementById('qlBatchSize').value = s.batchSize;
+          document.getElementById('qlBatchPauseMin').value = Math.round(
+            s.batchPauseMs / 60000
+          );
+        }
+
+        const box = document.getElementById('queueRateStatusBox');
+        const hourCap = s.maxPerHour > 0 ? s.maxPerHour : '∞';
+        const dayCap = s.maxPerDay > 0 ? s.maxPerDay : '∞';
+        const batchCap =
+          s.batchSize > 0
+            ? `${st.currentBatchCount}/${s.batchSize}`
+            : 'desativado';
+        const counters = `Última hora: <strong>${st.sentLastHour}/${hourCap}</strong> · Últimas 24h: <strong>${st.sentLastDay}/${dayCap}</strong> · Lote atual: <strong>${batchCap}</strong>`;
+
+        if (st.throttled) {
+          const nextStr = st.nextAvailableAt
+            ? ` — próximo envio liberado em ${new Date(
+                st.nextAvailableAt
+              ).toLocaleTimeString('pt-BR')}`
+            : '';
+          box.className = 'alert alert-warn';
+          box.innerHTML = `${counters}<br><strong>Aguardando controle de taxa:</strong> ${esc(
+            st.throttleReason
+          )}${esc(nextStr)}`;
+        } else {
+          box.className = 'alert alert-ok';
+          box.innerHTML = `${counters} · <strong>Fila pronta para envio</strong>`;
+        }
+      }
+
+      async function loadQueueSettings(syncInputs = true) {
+        try {
+          const st = await api('/api/queue/settings');
+          renderQueueStatus(st, syncInputs);
+        } catch (err) {
+          document.getElementById(
+            'queueSettingsAlert'
+          ).innerHTML = `<div class="alert alert-err">${esc(
+            err.message
+          )}</div>`;
+        }
+      }
+
+      async function saveQueueSettings() {
+        const alertBox = document.getElementById('queueSettingsAlert');
+        alertBox.innerHTML = '';
+        try {
+          const payload = {
+            dispatchIntervalMs:
+              Number(document.getElementById('qlIntervalSec').value || 0) *
+              1000,
+            maxPerHour: Number(document.getElementById('qlMaxHour').value || 0),
+            maxPerDay: Number(document.getElementById('qlMaxDay').value || 0),
+            batchSize: Number(
+              document.getElementById('qlBatchSize').value || 0
+            ),
+            batchPauseMs:
+              Number(document.getElementById('qlBatchPauseMin').value || 0) *
+              60000,
+          };
+          const st = await api('/api/queue/settings', {
+            method: 'PUT',
+            body: JSON.stringify(payload),
+          });
+          renderQueueStatus(st);
+          alertBox.innerHTML =
+            '<div class="alert alert-ok">Configurações de taxa e lotes salvas no SQLite!</div>';
+        } catch (err) {
+          alertBox.innerHTML = `<div class="alert alert-err">${esc(
+            err.message
+          )}</div>`;
+        }
+      }
+
+      function scheduleCampaignsRefresh(items) {
+        const active = items.some((c) =>
+          ['running', 'paused', 'scheduled'].includes(c.status)
+        );
+        if (active && !campaignsRefreshTimer) {
+          campaignsRefreshTimer = setInterval(() => {
+            if (
+              document
+                .getElementById('tab-campaigns')
+                .classList.contains('active')
+            ) {
+              loadCampaigns();
+              loadQueueSettings(false);
+            }
+          }, 3000);
+        } else if (!active && campaignsRefreshTimer) {
+          clearInterval(campaignsRefreshTimer);
+          campaignsRefreshTimer = null;
+        }
+      }
+
+      async function toggleCampaignDetails(id) {
+        if (openCampaignDetails.has(id)) openCampaignDetails.delete(id);
+        else openCampaignDetails.add(id);
+        loadCampaigns();
+      }
+
+      async function loadCampaigns() {
+        const data = await api('/api/campaigns');
+        scheduleCampaignsRefresh(data.items);
+        const rows = [];
+        for (const c of data.items) {
+          const s = c.stats;
+          const actions = [];
+          if (c.status === 'draft' || c.status === 'scheduled') {
+            actions.push(
+              `<button class="btn btn-primary" onclick="campaignAction(${c.id},'start')">Iniciar</button>`
+            );
+          }
+          if (c.status === 'running') {
+            actions.push(
+              `<button class="btn btn-warning" onclick="campaignAction(${c.id},'pause')">Pausar</button>`
+            );
+          }
+          if (c.status === 'paused') {
+            actions.push(
+              `<button class="btn btn-primary" onclick="campaignAction(${c.id},'resume')">Retomar</button>`
+            );
+          }
+          if (!['completed', 'cancelled'].includes(c.status)) {
+            actions.push(
+              `<button class="btn btn-danger" onclick="campaignAction(${c.id},'cancel')">Cancelar</button>`
+            );
+          }
+          actions.push(
+            `<button class="btn btn-secondary" onclick="reuseCampaignInForm(${c.id})">Reaproveitar</button>`
+          );
+          actions.push(
+            `<button class="btn btn-secondary" onclick="duplicateCampaign(${c.id}, false)">Duplicar</button>`
+          );
+          actions.push(
+            `<button class="btn btn-secondary" onclick="toggleCampaignDetails(${
+              c.id
+            })">${
+              openCampaignDetails.has(c.id) ? 'Ocultar' : 'Detalhes'
+            }</button>`
+          );
+          actions.push(
+            `<button class="btn btn-danger" onclick="deleteCampaign(${
+              c.id
+            }, '${esc(c.name).replace(/'/g, "\\'")}')">Apagar</button>`
+          );
+          const finished = c.finished_at
+            ? `<br><small>Fim: ${esc(
+                new Date(c.finished_at).toLocaleString('pt-BR')
+              )}</small>`
+            : '';
+          rows.push(`<tr>
+          <td>#${c.id}</td>
+          <td><strong>${esc(
+            c.name
+          )}</strong><br><small style="color:var(--muted)">${esc(
+            c.description || ''
+          )}</small></td>
+          <td><span class="pill pill-blue">${esc(
+            c.status
+          )}</span>${finished}</td>
+          <td>${esc(
+            c.scheduled_at
+              ? new Date(c.scheduled_at).toLocaleString('pt-BR')
+              : 'Imediato'
+          )}</td>
+          <td>${progressBar(s)}</td>
+          <td><div class="row" style="gap:6px;">${actions.join('')}</div></td>
+        </tr>`);
+          if (openCampaignDetails.has(c.id)) {
+            const rec = await api(`/api/campaigns/${c.id}/recipients`);
+            const pillFor = (st) =>
+              ({
+                sent: 'pill-green',
+                delivered: 'pill-green',
+                failed: 'pill-red',
+                skipped: 'pill-yellow',
+                cancelled: 'pill-gray',
+              }[st] || 'pill-blue');
+            const body =
+              rec.items
+                .map(
+                  (r) => `<tr>
+            <td>${esc(r.full_name || '—')}</td><td>${esc(r.phone || '—')}</td>
+            <td><span class="pill ${pillFor(r.status)}">${esc(
+                    r.status
+                  )}</span></td>
+            <td>${
+              r.sent_at ? esc(new Date(r.sent_at).toLocaleString('pt-BR')) : '—'
+            }</td>
+            <td>${esc(r.error_message || '')}</td></tr>`
+                )
+                .join('') || '<tr><td colspan="5">Sem destinatários.</td></tr>';
+            rows.push(`<tr><td colspan="6" style="background:#f8fafc"><div class="table-wrap" style="max-height:260px"><table>
+            <thead><tr><th>Contato</th><th>Telefone</th><th>Status</th><th>Enviado em</th><th>Observação</th></tr></thead>
+            <tbody>${body}</tbody></table></div></td></tr>`);
+          }
+        }
+        document.getElementById('campaignsTableBody').innerHTML =
+          rows.join('') ||
+          '<tr><td colspan="6">Nenhuma campanha cadastrada.</td></tr>';
+      }
+
+      async function deleteAllContacts() {
+        const alertBox = document.getElementById('contactsAlert');
+        alertBox.innerHTML = '';
+        const confirmed = confirm(
+          'Tem certeza que deseja apagar TODOS os contatos importados? Esta ação não pode ser desfeita (a lista de supressão/opt-out será preservada).'
+        );
+        if (!confirmed) return;
+        try {
+          const res = await api('/api/contacts', { method: 'DELETE' });
+          alertBox.innerHTML = `<div class="alert alert-ok">${res.deleted} contato(s) removido(s) com sucesso.</div>`;
+          loadContacts();
+          loadDashboard();
+          loadAuthorizedCount();
+        } catch (err) {
+          alertBox.innerHTML = `<div class="alert alert-err">${esc(
+            err.message
+          )}</div>`;
+        }
+      }
+
+      async function loadContacts() {
+        const q = encodeURIComponent(
+          document.getElementById('contactSearch').value || ''
+        );
+        const cs = encodeURIComponent(
+          document.getElementById('contactConsentFilter').value || ''
+        );
+        const data = await api(
+          `/api/contacts?search=${q}&consentStatus=${cs}&limit=100`
+        );
+        document.getElementById('contactsTableBody').innerHTML =
+          data.items
+            .map((c) => {
+              const pill =
+                c.marketing_consent_status === 'granted'
+                  ? '<span class="pill pill-green">Autorizado</span>'
+                  : c.marketing_consent_status === 'revoked'
+                  ? '<span class="pill pill-red">Revogado</span>'
+                  : '<span class="pill pill-gray">Sem consentimento</span>';
+              return `<tr>
+          <td>#${c.id}</td>
+          <td>${esc(c.full_name || '—')}</td>
+          <td>${esc(c.phone || '—')}</td>
+          <td>${esc(c.email || '—')}</td>
+          <td>${pill} ${
+                c.marketing_consent_at
+                  ? '<br><small>' + esc(c.marketing_consent_at) + '</small>'
+                  : ''
+              }</td>
+          <td>${esc(c.marketing_consent_source || '—')}</td>
+        </tr>`;
+            })
+            .join('') ||
+          '<tr><td colspan="6">Nenhum contato encontrado.</td></tr>';
+      }
+
+      async function loadImportHistory() {
+        const data = await api('/api/imports/history');
+        document.getElementById('historyTableBody').innerHTML =
+          data.items
+            .map(
+              (h) =>
+                `<tr><td>${esc(h.filename)}</td><td>${
+                  h.total_records
+                }</td><td>${h.imported_records}</td><td>${
+                  h.updated_records
+                }</td><td>${h.duplicate_records}</td><td>${
+                  h.rejected_records
+                }</td></tr>`
+            )
+            .join('') ||
+          '<tr><td colspan="6">Nenhuma importação registrada.</td></tr>';
+      }
+
+      async function loadSuppression() {
+        const data = await api('/api/suppression');
+        document.getElementById('suppressionTableBody').innerHTML =
+          data.items
+            .map(
+              (s) =>
+                `<tr><td>${esc(s.phone)}</td><td>${esc(
+                  s.reason
+                )}</td><td>${new Date(s.created_at).toLocaleString(
+                  'pt-BR'
+                )}</td></tr>`
+            )
+            .join('') ||
+          '<tr><td colspan="3">Lista de supressão vazia.</td></tr>';
+      }
+
+      async function loadBotSettings() {
+        try {
+          const s = await api('/api/bot/settings');
+          document.getElementById('botEnabled').checked = Boolean(s.enabled);
+          document.getElementById('botOptOutReply').value = s.optOutReply || '';
+          document.getElementById('botAllowResubscribe').checked = Boolean(
+            s.allowResubscribe
+          );
+          document.getElementById('botResubscribeReply').value =
+            s.resubscribeReply || '';
+        } catch (err) {
+          document.getElementById(
+            'botSettingsAlert'
+          ).innerHTML = `<div class="alert alert-err">${esc(
+            err.message
+          )}</div>`;
+        }
+      }
+
+      async function saveBotSettings() {
+        const alertBox = document.getElementById('botSettingsAlert');
+        alertBox.innerHTML = '';
+        try {
+          await api('/api/bot/settings', {
+            method: 'PUT',
+            body: JSON.stringify({
+              enabled: document.getElementById('botEnabled').checked,
+              optOutReply: document.getElementById('botOptOutReply').value,
+              allowResubscribe: document.getElementById('botAllowResubscribe')
+                .checked,
+              resubscribeReply: document.getElementById('botResubscribeReply')
+                .value,
+            }),
+          });
+          alertBox.innerHTML =
+            '<div class="alert alert-ok">Configurações do bot salvas no SQLite!</div>';
+        } catch (err) {
+          alertBox.innerHTML = `<div class="alert alert-err">${esc(
+            err.message
+          )}</div>`;
+        }
+      }
+
+      async function simulateBotOptOut() {
+        const box = document.getElementById('botSimResult');
+        box.innerHTML = '';
+        const phone = document.getElementById('botTestPhone').value.trim();
+        const body = document.getElementById('botTestMsg').value.trim();
+        if (!phone || !body) {
+          box.innerHTML =
+            '<div class="alert alert-warn">Informe um telefone e um comando (ex: SAIR, PARAR, CANCELAR ou VOLTAR).</div>';
+          return;
+        }
+        try {
+          const res = await api('/api/compliance/opt-out', {
+            method: 'POST',
+            body: JSON.stringify({ from: phone, body }),
+          });
+          if (!res.matched) {
+            box.innerHTML =
+              '<div class="alert alert-info">Nenhum comando reconhecido para esse telefone/mensagem.</div>';
+          } else {
+            const replyHtml = res.replyText
+              ? `<div class="preview-box" style="margin-top:8px;"><strong>Resposta que o bot enviaria no WhatsApp:</strong>\n${esc(
+                  res.replyText
+                )}</div>`
+              : '<br><small>(Bot de resposta está desativado — apenas a lista de supressão foi atualizada.)</small>';
+            box.innerHTML = `<div class="alert alert-ok">Ação: <strong>${esc(
+              res.action
+            )}</strong> (${esc(res.command)}) para ${esc(
+              res.phone
+            )}.${replyHtml}</div>`;
+            loadSuppression();
+            loadContacts();
+            loadDashboard();
+          }
+        } catch (err) {
+          box.innerHTML = `<div class="alert alert-err">${esc(
+            err.message
+          )}</div>`;
+        }
+      }
+
+      async function addSuppression() {
+        const phone = document.getElementById('suppressPhone').value;
+        const reason =
+          document.getElementById('suppressReason').value || 'Bloqueio manual';
+        if (!phone) return;
+        await api('/api/suppression', {
+          method: 'POST',
+          body: JSON.stringify({ phone, reason }),
+        });
+        document.getElementById('suppressPhone').value = '';
+        document.getElementById('suppressReason').value = '';
+        loadSuppression();
+        loadContacts();
+        loadDashboard();
+      }
+
+      // Init
+      loadHealth();
+      setInterval(loadHealth, 5000);
+      loadWhatsappStatus();
+      loadDashboard();
+      updateMessagePreview();
+    </script>
+  </body>
+</html>
